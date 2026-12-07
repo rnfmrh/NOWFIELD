@@ -1,5 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nowfield_app/main.dart';
+import 'package:nowfield_app/screens/profile_screen.dart';
+import 'package:nowfield_app/screens/settings_screen.dart';
 import 'package:nowfield_app/services/api_service.dart';
 
 void main() {
@@ -31,5 +34,42 @@ void main() {
     final enTime = ApiService.formatPublishedDateTime('2026-11-12T10:30:00Z', timezone: 'Asia/Seoul');
     expect(enTime, '7:30 PM · Nov 12, 2026');
     ApiService.appLanguageNotifier.value = '한국어';
+  });
+
+  testWidgets('Settings button navigates to scrollable SettingsScreen page', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ProfileScreen(),
+      ),
+    );
+    await tester.pump();
+
+    final settingsButton = find.byIcon(Icons.settings_outlined);
+    expect(settingsButton, findsOneWidget);
+
+    await tester.tap(settingsButton);
+    await tester.pumpAndSettle();
+
+    // Verify full SettingsScreen page is pushed instead of a bottom sheet
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(DraggableScrollableSheet), findsNothing);
+    expect(find.text('설정 및 계정 관리'), findsOneWidget);
+    expect(find.text('계정 전환 및 로그인'), findsOneWidget);
+
+    // Scroll down to bottom items on the Settings page
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('API 서버 주소'),
+      300,
+      scrollable: scrollable,
+    );
+    expect(find.text('API 서버 주소'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('계정 영구 삭제'),
+      300,
+      scrollable: scrollable,
+    );
+    expect(find.text('계정 영구 삭제'), findsOneWidget);
   });
 }
